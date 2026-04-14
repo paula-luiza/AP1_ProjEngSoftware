@@ -1,0 +1,108 @@
+# Criação da Base
+library(dplyr)
+
+df_analise <- oryx_Reduced %>%
+  select(
+    LLOC,
+    WMC,
+    McCC,
+    CBO,
+    LCOM5,
+    DIT,
+    Alertas_Criticos,
+    Total_Rules_Violations,
+    dev_commits,
+    committers,
+    prev_fixes,
+    Number.of.bugs
+  )
+
+# Medidas de Tendência Central
+summary(oryx_Reduced)
+
+# Medida de Dispersão
+ medidas_dispersao <- df_analise %>%
+     summarise(across(where(is.numeric), list(
+         amplitude = ~ diff(range(.x, na.rm = TRUE)),
+         variancia = ~ var(.x, na.rm = TRUE),
+         desvio_padrao = ~ sd(.x, na.rm = TRUE)
+     )))
+
+# Medida de Posição Relativa
+  analisar_coluna <- function(nome) {
+    cat("\n--- Analisando:", nome, "---\n")
+    print(quantile(oryx_Reduced[[nome]], na.rm = TRUE))
+    cat("Percentil 90:\n")
+    print(quantile(oryx_Reduced[[nome]], probs = 0.9, na.rm = TRUE))
+    
+}
+colunas_alvo <- c("LLOC", "WMC", "McCC", "CBO", "LCOM5", "DIT","Alertas_Criticos", "Total_Rules_Violations", "dev_commits", "committers", "prev_fixes", "Number.of.bugs")
+lapply(colunas_alvo, analisar_coluna)
+
+  
+
+# Boxplots
+boxplot(df_analise$LLOC)
+boxplot(df_analise$WMC)
+boxplot(df_analise$McCC)
+boxplot(df_analise$CBO)
+boxplot(df_analise$LCOM5)
+boxplot(df_analise$DIT)
+boxplot(df_analise$Total_Rules_Violations)
+
+#Histogramas
+hist(df_analise$LLOC,
+     main = "Histograma de LLOC",
+     xlab = "LLOC")
+
+hist(df_analise$WMC,
+     main = "Histograma de WMC",
+     xlab = "WMC")
+
+hist(df_analise$McCC,
+     main = "Histograma de McCC",
+     xlab = "McCC")
+
+hist(df_analise$CBO,
+     main = "Histograma de CBO",
+     xlab = "CBO")
+
+hist(df_analise$Total_Rules_Violations,
+     main = "Histograma de Violações Totais",
+     xlab = "Violações")
+
+# Teste de Normalidade
+  shapiro.test(df_analise$LLOC)
+shapiro.test(df_analise$WMC)
+shapiro.test(na.omit(df_analise$McCC))
+shapiro.test(df_analise$CBO)
+shapiro.test(df_analise$LCOM5)
+shapiro.test(df_analise$DIT)
+shapiro.test(df_analise$Total_Rules_Violations)
+shapiro.test(na.omit(df_analise$dev_commits))
+shapiro.test(na.omit(df_analise$committers))
+shapiro.test(na.omit(df_analise$prev_fixes))
+
+
+# Correlação
+  install.packages("PerformanceAnalytics")
+library(PerformanceAnalytics)
+
+chart.Correlation(df_analise, histogram = TRUE)
+warnings()
+
+
+# Modelagem Estatítica
+modelo <- lm(Total_Rules_Violations ~ LLOC + WMC + McCC + CBO + LCOM5 + DIT + dev_commits + committers + prev_fixes,
+             data = df_analise)
+
+summary(modelo)
+
+
+# Gráfico de Dispersão
+plot(df_analise$LLOC, df_analise$Total_Rules_Violations,
+     main = "LLOC vs Violações",
+     xlab = "LLOC",
+     ylab = "Violações")
+plot(df_analise$WMC, df_analise$Total_Rules_Violations)
+
